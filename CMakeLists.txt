@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 
 project(Databend
-    VERSION 0.1.0
+    VERSION 0.1.1
     LANGUAGES CXX
 )
 
@@ -77,16 +77,26 @@ add_library(databend_core OBJECT
     source/PassBuffer.cpp
     source/StateBuffer.h
     source/StateBuffer.cpp
+    source/GLState.h
     source/Shaders.h
     source/Shaders.cpp
     source/Databend.h
     source/Databend.cpp
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_include_directories(databend_core PUBLIC source)
 target_link_libraries(databend_core PUBLIC ffgl::sdk)
 target_compile_definitions(databend_core PUBLIC DATABEND_VERSION="${PROJECT_VERSION}")
 set_target_properties(databend_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Arena-native presets (presets/arena/**.xml, built by arena_presets.py),
+# written into Resolume's preset folder on first load under a ledger keyed by
+# DB01. See source/ArenaPresets.h.
+# Anywhere but Resolume it writes nothing.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(databend_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" DB01)
 
 find_package(Threads REQUIRED)
 target_link_libraries(databend_core PUBLIC Threads::Threads)

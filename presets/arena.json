@@ -1,0 +1,119 @@
+{
+  "SW Databend": {
+    "kind": "effect",
+    "uid": "DB01",
+    "keep": [
+      "Mix",
+      "Opacity"
+    ],
+    "presets": [
+      {
+        "name": "Slant Echo",
+        "params": {
+          "Layout": "Planar",
+          "Line Padding": 0,
+          "Direction": "Rows",
+          "Format": "8-bit unsigned",
+          "Overflow": "Clip",
+          "Echo On": true,
+          "Delay Lines": 3,
+          "Delay Samples": 300,
+          "Feedback": 0.85,
+          "Echo Mix": 0.25,
+          "Flanger On": false,
+          "Phaser On": false,
+          "Pitch On": false
+        }
+      },
+      {
+        "name": "Wrong Colour",
+        "params": {
+          "Layout": "Interleaved",
+          "Line Padding": 0,
+          "Direction": "Rows",
+          "Format": "8-bit unsigned",
+          "Overflow": "Clip",
+          "Echo On": true,
+          "Delay Lines": 2,
+          "Delay Samples": 61,
+          "Feedback": 0.75,
+          "Echo Mix": 0.45,
+          "Flanger On": false,
+          "Phaser On": false,
+          "Pitch On": false
+        }
+      },
+      {
+        "name": "Scanline Comb",
+        "params": {
+          "Layout": "Planar",
+          "Line Padding": 0,
+          "Direction": "Rows",
+          "Format": "8-bit unsigned",
+          "Overflow": "Clip",
+          "Flanger On": true,
+          "Base Delay": 0.0625,
+          "Depth": 1.0,
+          "Rate": 0.6,
+          "Flanger Mix": 0.5,
+          "Echo On": false,
+          "Phaser On": false,
+          "Pitch On": false
+        }
+      },
+      {
+        "name": "All-Pass Smear",
+        "params": {
+          "Layout": "Planar",
+          "Line Padding": 0,
+          "Direction": "Rows",
+          "Format": "8-bit unsigned",
+          "Overflow": "Clip",
+          "Phaser On": true,
+          "Stages": 12,
+          "Phaser Rate": 0.35,
+          "Phaser Depth": 1.0,
+          "Phaser Mix": 1.0,
+          "Echo On": false,
+          "Flanger On": false,
+          "Pitch On": false
+        }
+      },
+      {
+        "name": "Harsh Wrap",
+        "params": {
+          "Layout": "Planar",
+          "Line Padding": 0,
+          "Direction": "Rows",
+          "Format": "8-bit unsigned",
+          "Overflow": "Wrap",
+          "Echo On": true,
+          "Delay Lines": 3,
+          "Delay Samples": 24,
+          "Feedback": 1.0,
+          "Echo Mix": 1.0,
+          "Flanger On": true,
+          "Phaser On": false,
+          "Pitch On": false
+        }
+      },
+      {
+        "name": "Grain Stretch",
+        "params": {
+          "Layout": "Planar",
+          "Line Padding": 0,
+          "Direction": "Rows",
+          "Format": "8-bit unsigned",
+          "Overflow": "Clip",
+          "Pitch On": true,
+          "Ratio": 0.0,
+          "Grain": 0.5,
+          "Pitch Mix": 1.0,
+          "Echo On": false,
+          "Flanger On": false,
+          "Phaser On": false
+        }
+      }
+    ]
+  }
+}

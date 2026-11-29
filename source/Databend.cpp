@@ -1,7 +1,10 @@
 #include "Databend.h"
 
+#include "ArenaPresets.h"
+
 #include "Controls.h"
 #include "Diag.h"
+#include "GLState.h"
 #include "Model.h"
 #include "Shaders.h"
 
@@ -42,15 +45,29 @@ std::string glStringOrUnknown( GLenum name )
 } // namespace
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	databendfx::diag::init();
+	databendfx::diag::info( message );
+}
+} // namespace
+
 Databend::Databend()
 {
 	SetMinInputs( 1 );
 	SetMaxInputs( 1 );
 
-	//No clock: nothing here moves with the host's time. The LFOs run on the
-	//file's own clock, carried across frames by a frame counter, which is
-	//the same in the harness as in a host.
-	SetTimeSupported( false );
+	//Nothing here moves with the host's time: the LFOs run on the file's
+	//own clock, carried across frames by a frame counter, the same in the
+	//harness as in a host. The host's time is read only to tell a repeated
+	//draw of one instant from a new frame (NextFrame), so the counter steps
+	//once per instant however many monitors draw it.
+	SetTimeSupported( true );
 
 	//---------------------------------------------------------------------
 	// Defaults: a PLANAR 8-bit file that CLIPS, an echo three lines and 24
@@ -164,13 +181,23 @@ Databend::Databend()
 	for( FFUInt32 i = PT_ABOUT_FIRST; i < PT_COUNT; ++i )
 		SetParamGroup( i, "About" );
 
+	//No diag::init() here: a constructor has to take microseconds. Arena
+	//7.29 constructs one plugin on a thread while it deinitialises another,
+	//and the SDK's prototype is deleted mid-instantiateGL when a constructor
+	//is slow; the log folder used to be made here through a shell (several
+	//milliseconds, and broken by a quote in $HOME). InitGL opens the log.
 	FFGLLog::LogToHost( "Created Databend effect" );
-	diag::init();
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 //---------------------------------------------------------------------------
 FFResult Databend::InitGL( const FFGLViewportStruct* vp )
 {
+	HostGLState host;
+	diag::init();
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR ) + " renderer=" + glStringOrUnknown( GL_RENDERER )
 	            + " version=" + glStringOrUnknown( GL_VERSION ) );
 
@@ -208,7 +235,11 @@ FFResult Databend::InitGL( const FFGLViewportStruct* vp )
 		return FF_FAIL;
 	}
 
-	frameIndex = 0;
+	frameIndex   = 0;
+	lastFrame    = 0;
+	haveLastTime = false;
+	repeatRun    = 0;
+	repeated     = false;
 	diag::info( "initialised" );
 	return CFFGLPlugin::InitGL( vp );
 }
@@ -223,6 +254,9 @@ FFResult Databend::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	if( picture.Width == 0 || picture.Height == 0 )
 		return FF_FAIL;
 
+	//Whatever the host had bound or set, it gets back, on every way out.
+	HostGLState host;
+
 	//The host's viewport, before anything of ours changes it:
 	//ScopedFBOBinding restores the framebuffer binding and only that.
 	GLint hostViewport[ 4 ] = { 0, 0, 0, 0 };
@@ -230,7 +264,7 @@ FFResult Databend::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 
 	const int width  = static_cast< int >( picture.Width );
 	const int height = static_cast< int >( picture.Height );
-	const uint32_t frame = frameIndex++;
+	const uint32_t frame = NextFrame();
 
 	//---------------------------------------------------------------------
 	// The settings, in physical units.
@@ -477,6 +511,7 @@ FFResult Databend::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 //---------------------------------------------------------------------------
 FFResult Databend::DeInitGL()
 {
+	HostGLState host;
 	streamShader.FreeGLResources();
 	echoShader.FreeGLResources();
 	flangerShader.FreeGLResources();
@@ -490,6 +525,43 @@ FFResult Databend::DeInitGL()
 	streams[ 1 ].Destroy();
 	states.Destroy();
 	return FF_SUCCESS;
+}
+
+//---------------------------------------------------------------------------
+FFResult Databend::SetTime( double time )
+{
+	hostTimeNow  = time;
+	hostTimeSeen = true;
+	return CFFGLPlugin::SetTime( time );
+}
+
+uint32_t Databend::NextFrame()
+{
+	//A draw whose host time moved by less than kRepeatSeconds (and not
+	//backwards) is the instant before it drawn again -- a preview, the
+	//output, a thumbnail -- and gets that instant's frame: the LFOs do not
+	//move and lastHostTime does not either, so a run of repeats cannot creep
+	//into looking like a frame. More than kMaxRepeats in a row is a stopped
+	//clock, and that draw counts. With no SetTime at all, every draw counts,
+	//as before the host's time was read.
+	repeated = false;
+	if( hostTimeSeen && haveLastTime && ( perturb & model::kPerturbCountDraws ) == 0 )
+	{
+		const double moved = hostTimeNow - lastHostTime;
+		if( moved >= 0.0 && moved < kRepeatSeconds && ++repeatRun <= kMaxRepeats )
+		{
+			repeated = true;
+			return lastFrame;
+		}
+		repeatRun = 0;
+	}
+	if( hostTimeSeen )
+	{
+		lastHostTime = hostTimeNow;
+		haveLastTime = true;
+	}
+	lastFrame = frameIndex++;
+	return lastFrame;
 }
 
 //---------------------------------------------------------------------------

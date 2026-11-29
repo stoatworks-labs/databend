@@ -57,9 +57,12 @@
  *
  * ------------------------------------------------------- the clock
  *
- * The plugin has no clock (SetTimeSupported( false )): the LFOs run on the
- * file's own nominal 44.1 kHz, and their phase carries from frame to frame on
- * a frame counter, as if the clip were one file. Here that counter is the
+ * Nothing in the plugin runs on the host's clock: the LFOs run on the file's
+ * own nominal 44.1 kHz, and their phase carries from frame to frame on a
+ * frame counter, as if the clip were one file. The plugin reads the host's
+ * time only to tell a repeated draw of one instant (Resolume's preview,
+ * output and thumbnails) from a new frame, so its counter steps once per
+ * instant; the page draws each instant once. Here that counter is the
  * kit's frame index — advanced while playing and by Step, held by Pause, sent
  * to 0 by Restart — which wraps at 100,000 frames where the plugin's uint32
  * does not; at that frame the LFOs' phase jumps once.
@@ -1070,7 +1073,7 @@ const demo = mountDemo({
     'The buffers are the plugin’s: two R32F stream buffers of Stride × Rows samples, ping-ponged between the effects, and a three-attachment RGBA32F state buffer holding the phaser cascade’s twelve states at every 16-sample chunk boundary, every one Nearest and read by texelFetch. WebGL2 renders into float textures only with EXT_color_buffer_float; the page refuses to start without it rather than fall back to 8 bits. A stream buffer wider or taller than this GPU’s largest texture — an interleaved 1080p file is 5,760 samples wide — is refused with a message rather than clipped.',
     'Line Padding, Delay Lines, Delay Samples and Stages are FF_TYPE_INTEGER in the plugin, with real ranges. The kit has no integer control, so each is a dropdown of the same values (Delay Samples has 4,096 entries).',
     'The plugin stores each host value as a float; the page’s sliders are doubles, so every value is rounded through Math.fround before its law is applied, and the defaults are the plugin’s float defaults.',
-    'The plugin has no clock (SetTimeSupported( false )); the LFOs’ phase carries across frames on a frame counter, and here that counter is the page’s frame index: Pause holds it, Step advances it by one, Restart sends it to 0. It wraps at 100,000 frames where the plugin’s does not, so the LFOs’ phase jumps once about 28 minutes in at 60 fps.',
+    'Nothing in the plugin runs on the host’s clock; the LFOs’ phase carries across frames on a frame counter, which the plugin steps once per instant the host draws (it reads the host’s time only to tell a repeated draw of one instant from a new frame), and here that counter is the page’s frame index: Pause holds it, Step advances it by one, Restart sends it to 0. It wraps at 100,000 frames where the plugin’s does not, so the LFOs’ phase jumps once about 28 minutes in at 60 fps.',
     'The harness-only Perturb uniform is set to what the shipped plugin sets it to, 0. The seven negative controls dbtest drives through it are not on this page.',
     'There is no audio caveat on this page: Databend has no audio path, and no sound is involved anywhere — the “audio effects” run on the picture’s samples. The About block is absent, as on every page in this suite.',
     'Nothing here is real-time-rated. The plugin’s render cost is measured in the repository (the phaser’s window is most of it, and 4K is not real time with the phaser on); a browser’s cost on this machine is whatever it is, and the state pass at a large composition may be slow.',

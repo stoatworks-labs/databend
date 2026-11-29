@@ -36,7 +36,8 @@
 	once per chunk boundary into a state buffer and continued from there;
 	the echo is a finite sum truncated below one code. Nothing carries across
 	frames but a frame counter for the LFOs' phase, so a resize cannot
-	lose anything. See AGENTS.md.
+	lose anything; the counter steps once per instant the host draws, not
+	once per draw. See AGENTS.md.
 */
 class Databend : public CFFGLPlugin
 {
@@ -50,6 +51,9 @@ public:
 
 	FFResult SetFloatParameter( unsigned int index, float value ) override;
 	float GetFloatParameter( unsigned int index ) override;
+
+	/// Read only to tell a repeated draw of one instant from a new frame.
+	FFResult SetTime( double time ) override;
 
 	char* GetTextParameter( unsigned int index ) override;
 
@@ -68,10 +72,17 @@ public:
 		perturb = bits;
 	}
 
-	/// The frame counter the next ProcessOpenGL will phase the LFOs with.
+	/// The frame counter the next new instant will phase the LFOs with.
 	uint32_t FrameIndexForTest() const
 	{
 		return frameIndex;
+	}
+
+	/// Whether the last ProcessOpenGL was a repeat of the instant before it
+	/// (drawn with that instant's frame, the counter not moved).
+	bool RepeatedForTest() const
+	{
+		return repeated;
 	}
 
 	/// What the last ProcessOpenGL chose: the stream's geometry, the echo's
@@ -152,6 +163,34 @@ private:
 	databendfx::StateBuffer states;     ///< the cascade's state at every chunk boundary
 
 	uint32_t frameIndex = 0;///< phases the LFOs; the only state across frames
+
+	/// The frame this draw phases the LFOs with: the next one for a new
+	/// instant, the last one again for a repeat.
+	uint32_t NextFrame();
+
+	//--- Repeated draws. Resolume draws one instant two or more times
+	//--- (preview, output, thumbnails), SetTime repeating the same time; a
+	//--- counter stepped per CALL ran the LFOs fast by however many monitors
+	//--- showed the layer, and the preview and the output showed different
+	//--- phases. Only a host time that moved makes a new frame. The time is
+	//--- never used as a time, only compared with the last, so its unit
+	//--- (Resolume's milliseconds, a harness's seconds) does not matter: a
+	//--- real frame moves either by far more than kRepeatSeconds.
+
+	/// Closer together than this is the same instant drawn again: 2000 fps in
+	/// seconds, and a host repeating an instant hands over the same time anyway.
+	static constexpr double kRepeatSeconds = 0.0005;
+	/// More repeats in a row than any host draws one instant for: past this
+	/// the clock is stopped and the next draw counts as a frame.
+	static constexpr int kMaxRepeats = 8;
+
+	double hostTimeNow  = 0.0;  ///< what the host last handed SetTime
+	bool hostTimeSeen   = false;///< CFFGLPlugin's hostTime is uninitialised until SetTime lands
+	double lastHostTime = 0.0;  ///< the host time of the last frame that counted
+	bool haveLastTime   = false;
+	int repeatRun       = 0;    ///< repeats in a row, so a stopped clock is told from a repeat
+	uint32_t lastFrame  = 0;    ///< the frame the last counted draw used
+	bool repeated       = false;
 
 	int perturb = 0;
 	Chosen chosen;

@@ -105,7 +105,8 @@ namespace databendfx::model
 {
 
 /// Negative-control hooks: a bitmask the shipped plugin always carries at 0.
-/// Each one perturbs the PLUGIN's shaders, never the harness's expectation.
+/// Each one perturbs the PLUGIN -- its shaders, or what Databend.cpp computes
+/// -- never the harness's expectation.
 enum Perturb : int
 {
 	kPerturbNone         = 0,
@@ -116,6 +117,7 @@ enum Perturb : int
 	kPerturbShortWindow  = 1 << 4,///< the phaser's restart window cut to a quarter of its bound (the spec's --allpass negative)
 	kPerturbNoWrap       = 1 << 5,///< an integer format clips even when Overflow says Wrap
 	kPerturbPitchInverse = 1 << 6,///< the pitch shifter reads at 1 / r
+	kPerturbCountDraws   = 1 << 7,///< every draw is a new frame, a repeated instant included (the LFOs stepped per call)
 };
 
 /// The file's nominal sample rate: what turns an LFO rate in Hz into a

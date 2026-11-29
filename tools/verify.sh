@@ -38,7 +38,18 @@
 #                   --wrap       8-bit wraps past full scale, 16-bit wraps,
 #                                float clips
 #                   --pitch      a bar pattern's period is stretched by 1 / r
+#                   --repeats    a host drawing each instant three times
+#                                gets the film drawn once, in seconds or
+#                                Resolume's milliseconds; a stopped clock
+#                   --glstate    the host's GL state survives every draw,
+#                                and a dirty host gets the same picture
 #                   --negative   every one of those FAILS on a perturbed effect
+#   construct     the first constructor takes microseconds and touches no
+#                 disk (its own process: it must be the first constructor).
+#   repeats       Resolume draws each instant two or more times (preview,
+#                 output, thumbnails): a moving clip piped once, three times
+#                 an instant, and three times in milliseconds, the same
+#                 bytes; and the --out card the same way.
 #   pipe          the fleet's --pipe contract: whole frames only, a cue naming
 #                 no control refused, and exit 1 -- not a silent 0, not a
 #                 SIGPIPE 141 -- on a failed render or a closed stdout, the
@@ -130,7 +141,7 @@ done
 
 for size in 320x180 1280x720; do
 	step "physics at $size"
-	for check in echo feedback interleave flanger allpass wrap pitch negative; do
+	for check in echo feedback interleave flanger allpass wrap pitch repeats glstate negative; do
 		if out=$("$DBTEST" --$check --size $size 2>&1); then
 			pass "dbtest --$check: $( printf '%s\n' "$out" | grep -v '^$' | grep -v 'checks,' | tail -1 )"
 		else
@@ -139,6 +150,56 @@ for size in 320x180 1280x720; do
 		fi
 	done
 done
+
+step "construct"
+if out=$("$DBTEST" --construct --size 320x180 2>&1); then
+	pass "$( printf '%s\n' "$out" | grep '^construct' | sed 's/  ok$//' )"
+else
+	fail "dbtest --construct"
+	printf '%s\n' "$out" | sed 's/^/      /'
+fi
+
+#---------------------------------------------------------------------------
+# Resolume draws each instant two or more times -- the preview, the output,
+# thumbnails -- SetTime repeating the same time, in milliseconds. The LFOs'
+# phase is a frame counter; before the guard each extra draw stepped it, so
+# the comb and the sweep ran fast and no two monitors agreed. A moving clip
+# piped once, three times an instant (--repeat 3), and three times in
+# Resolume's milliseconds, must be the same bytes; so must the --out card.
+#---------------------------------------------------------------------------
+step "repeats"
+clip=$( mktemp ); once=$( mktemp ); again=$( mktemp )
+python3 - "$clip" <<'PY'
+import sys
+w, h, n = 160, 90, 24
+out = bytearray()
+for f in range(n):
+    for y in range(h):
+        for x in range(w):
+            on = ((x + 3 * f) // 8 + y // 6) % 2
+            out += bytes((200 if on else 30, x * 255 // w, y * 255 // h, 255))
+open(sys.argv[1], "wb").write(out)
+PY
+repeat_ok=1
+for effects in "" "Pitch On=1"; do
+	set -- ; [ -n "$effects" ] && set -- --set "$effects"
+	"$DBTEST" --pipe --size 160x90 "$@" < "$clip" > "$once" 2>/dev/null || { fail "the clip piped once${effects:+ ($effects)}"; repeat_ok=0; }
+	for clock in s ms; do
+		"$DBTEST" --pipe --size 160x90 "$@" --repeat 3 --host-clock $clock < "$clip" > "$again" 2>/dev/null || { fail "the clip piped three times an instant ($clock)"; repeat_ok=0; }
+		if [ ! -s "$once" ] || ! cmp -s "$once" "$again"; then
+			fail "the clip drawn three times an instant ($clock${effects:+, $effects}) is not the clip drawn once"
+			repeat_ok=0
+		fi
+	done
+done
+set --
+"$DBTEST" --out "$once.png" --size 320x180 >/dev/null 2>&1 && "$DBTEST" --out "$again.png" --size 320x180 --repeat 3 --host-clock ms >/dev/null 2>&1
+if [ $? -ne 0 ] || ! cmp -s "$once.png" "$again.png"; then
+	fail "the --out card drawn three times an instant (ms) is not the card drawn once"
+	repeat_ok=0
+fi
+rm -f "$clip" "$once" "$again" "$once.png" "$again.png"
+[ "$repeat_ok" -eq 1 ] && pass "drawn once or three times an instant, in seconds or milliseconds, the same bytes: a moving clip piped at the defaults and with every effect on, and the 40-frame card"
 
 #---------------------------------------------------------------------------
 # --pipe, in the fleet's frame format.
@@ -263,6 +324,22 @@ if [ "$(uname)" = "Darwin" ] && [ -d "$BUNDLE" ]; then
 	else
 		printf '   skipped: oxbow not built at %s\n' "$OXBOW"
 	fi
+fi
+
+# ---------------------------------------------------------------------------
+# Arena presets: the XML compiled into the plugin (presets/arena/**.xml) must be
+# what presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+# ---------------------------------------------------------------------------
+step "Arena presets"
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	pass "presets/arena/**.xml agrees with presets/arena.json"
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
 fi
 
 printf '\n'

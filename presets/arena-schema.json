@@ -1,0 +1,214 @@
+{
+  "SW Databend": {
+    "uid": "DB01",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0,
+        "drywet": true
+      },
+      {
+        "name": "Layout",
+        "type": "choice",
+        "options": [
+          "Planar",
+          "Interleaved"
+        ],
+        "default": "Planar",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Line Padding",
+        "type": "range",
+        "min": 0.0,
+        "max": 255.0,
+        "default": 0.0
+      },
+      {
+        "name": "Direction",
+        "type": "choice",
+        "options": [
+          "Rows",
+          "Columns"
+        ],
+        "default": "Rows",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Format",
+        "type": "choice",
+        "options": [
+          "8-bit unsigned",
+          "16-bit signed",
+          "Float"
+        ],
+        "default": "8-bit unsigned",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Overflow",
+        "type": "choice",
+        "options": [
+          "Wrap",
+          "Clip"
+        ],
+        "default": "Clip",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 1.0
+      },
+      {
+        "name": "Echo On",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Delay Lines",
+        "type": "range",
+        "min": 0.0,
+        "max": 32.0,
+        "default": 3.0
+      },
+      {
+        "name": "Delay Samples",
+        "type": "range",
+        "min": 0.0,
+        "max": 4095.0,
+        "default": 24.0
+      },
+      {
+        "name": "Feedback",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Echo Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Flanger On",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Base Delay",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0625
+      },
+      {
+        "name": "Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.375
+      },
+      {
+        "name": "Rate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Flanger Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.30000001192092896
+      },
+      {
+        "name": "Phaser On",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Stages",
+        "type": "range",
+        "min": 2.0,
+        "max": 12.0,
+        "default": 4.0
+      },
+      {
+        "name": "Phaser Rate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3499999940395355
+      },
+      {
+        "name": "Phaser Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Phaser Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3499999940395355
+      },
+      {
+        "name": "Pitch On",
+        "type": "bool",
+        "default": false
+      },
+      {
+        "name": "Ratio",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.25
+      },
+      {
+        "name": "Grain",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Pitch Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      }
+    ]
+  }
+}
