@@ -21,6 +21,11 @@ the CI; ferric and compander for one-dimensional processing in scan order; clamp
 and slope for a GPU recurrence held to a serial double reference; tinsel for
 `PassBuffer` and the trap list; graticule for the notes and the provisional About.
 
+Public at github.com/stoatworks-labs/databend, released at **v0.1.0** on
+2026-09-24. **v0.1.1** adds Arena-native presets (six, below) and the fixes under
+"Resolume's habits, found for v0.1.1" in the traps. On macOS Resolume has only
+driven it through its REST API (the presets); v0.1.1 on Windows: WINDOWS_PENDING.
+
 ---
 
 ## The one idea
@@ -58,7 +63,9 @@ bypass:
   reaches frame f + 1. Databending a video file as one stream would let an echo
   reach the previous frame, which needs a frame history this plugin does not
   keep. The LFOs, alone, carry their phase across frames as if the clip were one
-  file (a frame counter, exact in 64-bit integers), so the comb moves.
+  file (a frame counter, exact in 64-bit integers), so the comb moves. From
+  v0.1.1 the counter steps once per host instant, not once per draw (see the
+  traps).
 - **No phaser feedback.** The spec asks for it; it is not offered. See the
   window section for why.
 - **The all-pass sweep's top pole is fixed at 0.9**; Phaser Depth sets how far
@@ -77,14 +84,18 @@ bypass:
 | `source/Controls.{h,cpp}` | Every slider to its physical unit, dyadic where the harness needs exactness. |
 | `source/Shaders.{h,cpp}` | The vertex shader, a stream library, and seven passes assembled from it: stream, echo, flanger, phaser state, phaser, pitch, display. **The shaders are the effects.** |
 | `source/StateBuffer.{h,cpp}` | A three-attachment RGBA32F framebuffer: twelve cascade states a chunk boundary. |
-| `source/Databend.{h,cpp}` | The plugin: parameters, buffers, the pass schedule, the test hooks. |
+| `source/Databend.{h,cpp}` | The plugin: parameters, buffers, the pass schedule, the test hooks. From v0.1.1 `SetTime` (stored, never used as a time) and `NextFrame()`, the repeat guard (`kRepeatSeconds` 0.0005, `kMaxRepeats` 8) that steps the LFO counter once per host instant. |
+| `source/GLState.h` | `HostGLState`, from v0.1.1: the host's GL state saved on entry to InitGL, ProcessOpenGL and DeInitGL and put back on every return (viewport, clear colour, blend enable/function/equation, depth, cull, scissor, program, vertex array, array/pack/unpack buffers, draw/read framebuffers, pack/unpack alignment, active unit, textures on units 0-3); blend, depth, scissor and cull off and no pixel buffer bound for the passes meanwhile. |
+| `source/ArenaPresets.{h,cpp}` | The fleet kit's installer, vendored: Resolume's preset folder, once per process, only inside Arena or Avenue. |
+| `presets/arena.json` | The six Arena presets, written by hand (there is no Preset control to generate them from). |
+| `presets/arena/` | The preset XML, built by the kit from `arena.json`, committed, compiled in by `cmake/ArenaPresets.cmake` (`arena_presets_embed(databend_core … DB01)`). |
 | `source/PassBuffer.*` | tinsel's FFGLFBO with the leak fixed, for the two R32F stream buffers. |
-| `source/Diag.{h,cpp}` | A log file, for the shader that will not compile. |
+| `source/Diag.{h,cpp}` | A log file, for the shader that will not compile. From v0.1.1 the folder is made with mkdir(2), never a shell, by `diag::init`, which InitGL calls (and the preset installer's logger, inside Resolume), never the constructor. |
 | `tools/dbtest/` | The offline harness: renders, measures, benchmarks, pipes, dumps shaders. |
 | `tools/check-shaders.sh` | glslc on the dumped shaders; verify.sh and CI both call it. |
 | `tools/sweep.py` | No control is silently dead. |
 | `tools/verify.sh` | All of it, at two rasters, plus the release-time checks done locally. |
-| `demo/` | The browser demo: `plugin.js` holds the plugin's ten shader bodies verbatim (assembled as `Shaders.cpp` assembles them) and a hand PORT of the CPU half (`Controls.cpp`, `Model.h`'s `GeometryOf`/`EchoTaps`/`PhaserWindow`, the per-frame arithmetic and pass order of `Databend::ProcessOpenGL`); `tools/check_shaders.py` keeps the shaders identical (verify.sh runs it); `vendor/` is the shared kit from `stoatworks-backend/resolume-demo` (never edit it, re-run `sync.sh`). Served by this repo's own Worker at `databend-demo.stoatworks-labs.com` through a DNS record + route (the zone is out of custom domains); `deploy.yml` redeploys it on a push to main. The four integer controls are dropdowns there (the kit has no integer type). The port reproduces `dbtest --window`'s table and the 207-sample default window; on the same 960×540 colour-bars frame the page and `dbtest --pipe` agree on every pixel exactly (echo, export, three layouts) and within 1/255 with the pitch shifter on, measured once 2026-09-24 with the two LFO effects off (their phase rides on a frame counter the page and the pipe do not share). |
+| `demo/` | The browser demo: `plugin.js` holds the plugin's ten shader bodies verbatim (assembled as `Shaders.cpp` assembles them) and a hand PORT of the CPU half (`Controls.cpp`, `Model.h`'s `GeometryOf`/`EchoTaps`/`PhaserWindow`, the per-frame arithmetic and pass order of `Databend::ProcessOpenGL`); `tools/check_shaders.py` keeps the shaders identical (verify.sh runs it); `vendor/` is the shared kit from `stoatworks-backend/resolume-demo` (never edit it, re-run `sync.sh`). Served by this repo's own Worker at `databend-demo.stoatworks-labs.com` through a DNS record + route (the zone is out of custom domains); `deploy.yml` redeploys it on a push to main. The four integer controls are dropdowns there (the kit has no integer type). The port reproduces `dbtest --window`'s table and the 207-sample default window; on the same 960×540 colour-bars frame the page and `dbtest --pipe` agree on every pixel exactly (echo, export, three layouts) and within 1/255 with the pitch shifter on, measured once 2026-09-24 with the two LFO effects off (their phase rides on a frame counter the page and the pipe do not share). v0.1.1's repeat guard is not ported: the page draws each instant once, so a repeat cannot arise there (its notes now say how the plugin reads the host's time); nor are the Arena presets, which are Resolume's menu, not a control. |
 
 Per frame: the stream pass writes the file into an R32F buffer (Stride × Rows
 texels, one per sample); each effect that is on reads one stream buffer and
@@ -192,10 +203,68 @@ input magnitude bound no longer carries a flanger term.
 it is g + g² (the block's second line already carries the first's echo). The
 plugin was right, the statement was wrong — the measured 160/255 said so.
 
+### Resolume's habits, found for v0.1.1
+
+Each was a real defect, and each has a check that fails on v0.1.0's code.
+
+**☠️ Step an LFO counter per host instant, never per draw.** Resolume draws one
+instant two or more times (the preview, the output, thumbnails) with SetTime
+repeating the same time. v0.1.0 did `frameIndex++` in every ProcessOpenGL
+(`SetTimeSupported(false)`), so the flanger's comb and the phaser's sweep ran
+fast by however many monitors showed the layer, and no two showed the same
+phase. `--repeats`: three draws an instant left the counter at 36 for 12
+instants and differed from the film drawn once from instant 0; verify's pipe of
+a moving clip three times an instant differed in 24 of 24 frames. **The plugin
+now declares `SetTimeSupported(true)` and reads SetTime only as a difference
+from the last call** (`NextFrame()`): a step under `kRepeatSeconds` (0.0005),
+and not backwards, is a repeat and gets the last frame's counter, and neither
+the counter nor the remembered time moves, for up to `kMaxRepeats` (8) in a
+row; more is a stopped clock and that draw counts (one frame in nine). With no
+SetTime at all every draw counts, as before. Because the time is only ever
+compared with the last, its unit (Resolume's milliseconds, the harness's
+seconds) never matters, and there is no unit vote, no wall clock and no
+wall-to-host switch. The negative control `kPerturbCountDraws` (128) is the
+counter as it was.
+
+**☠️ A picture-sized scissor cuts the planar stream to one plane.** In Planar the
+stream buffers are three planes tall (`GeometryOf`: rows = 3 × lines), so a host
+that leaves a scissor the size of the PICTURE on clips every pass to the first plane;
+a host's additive blend would add each pass onto the last frame's stream. And
+the other way, v0.1.0 left the host with the program, the vertex array, units 0
+to 3, the active unit and the clear colour changed (39 items under `--glstate`'s
+dirty host): ffglex's `Scoped*` bindings and the phaser's raw binds clear to 0,
+not to what the host had, and the buffers' first-frame clears set the clear
+colour. **`HostGLState` (`GLState.h`) wraps InitGL, ProcessOpenGL and
+DeInitGL**: it saves all of it on entry, turns blend, depth, scissor and cull off
+and unbinds the pixel buffers for the passes, and puts the host's back on every
+return. `--glstate` checks three hosts (FFGL's defaults; everything bound to
+something else with additive blending, a picture-sized scissor, culling of
+every face and the depth test on; and that with a pack and unpack buffer
+bound), phaser on and off. It has no `Perturb` bit; it was run against v0.1.0's
+code, which failed it as above.
+
+**☠️ The constructor must take microseconds, and `--construct` must be the
+process's first constructor.** v0.1.0's constructor called `diag::init`, which
+ran `mkdir -p` through `std::system()`: 5.5 ms, and a quote in `$HOME` ended the
+shell's quoting, so no folder and no log. Arena 7.29 instantiates the next
+plugin while it deinitialises the last on another thread, and deletes the SDK's
+prototype mid-instantiateGL behind a slow constructor. **Never call `diag::init`
+from the constructor**: InitGL calls it, under its `HostGLState`, and the folder
+is made by mkdir(2), one component at a time. `--construct` points
+`DATABEND_LOG_DIR` at a folder that does not exist, times the FIRST `Databend`
+the process makes, and checks the folder is still absent until InitGL; once the
+log is open (`g_ready`) no later constructor can show the old cost, so `main()`
+pulls `--construct` to the front of the checks and verify.sh runs it in its own
+process. 11–29 µs now, against a 1 ms budget. The one thing the constructor does
+that may touch the disk is `installBundled` (the presets), only inside Arena or
+Avenue, and its logger (`presetLog`) calls `diag::init` itself so the line is
+not lost.
+
 ### Inherited from the fleet, and all still true here
 
-`ScopedFBOBinding` does not restore the viewport (the host's is captured first
-and restored before the display, with the host's FBO bound explicitly); every
+`ScopedFBOBinding` does not restore the viewport (`HostGLState` captures the
+host's first and it is restored before the display, with the host's FBO bound
+explicitly); every
 `Ensure()` happens before anything binds a texture; `FFGLFBO::Release()` leaks
 the colour texture (`PassBuffer::Destroy()` deletes it first); `SetParamInfo`
 clamps a STANDARD default into 0..1 and `SetParamInfof` reads its default out
@@ -206,14 +275,16 @@ closed stdout must be a failed write, so `--pipe` ignores SIGPIPE; `packed`,
 `half`, `layout` and the rest are reserved in GLSL and none is an identifier
 here; `far` and `near` are MSVC macros and are none either; `<cmath>` is
 included where `std::lround` is used. Resolume's clock overflowing a float does
-not arise: the plugin has no clock.
+not arise: the plugin keeps the host's time in double, only to compare it with
+the last call's, and nothing of it reaches a shader.
 
 ---
 
 ## Would this hold on another rasteriser, at another raster?
 
 One line per check. Every tolerance is derived, not fitted; every check ran at
-320×180 and 1280×720 in `verify.sh`.
+320×180 and 1280×720 in `verify.sh` (`--construct`, from v0.1.1, once, at
+320×180: it has no raster).
 
 What makes them rasteriser-proof by construction: **every coordinate is an
 integer computed in integers** (`gl_FragCoord`, never an interpolated uv);
@@ -234,6 +305,10 @@ export checks use dyadic values whose products with 255 and 32768 are exact.
 | `--wrap` | the exported value of 1.4375 and 0.6289 of full scale in six format/overflow cases | 2 ULPs, the final division; every product with 255 or 32768 is exact and none lands within ⅛ of a half code | none |
 | `--pitch` | the autocorrelation of a line at the stretched period and its half | none: a square wave's autocorrelation is 1 at its period and −1 at its half, asserted as > 0.5 and < 0 | the line is 320 or 1280 samples; the grain of 512 straddles lines either way |
 | `--laws`, `--window` | every control law at 21 points; the window over the control range | 1e-12 relative; exact | none (no GL) |
+| `--repeats` (v0.1.1) | 12 instants of the moving card, every effect on, drawn once and drawn three times at one host time, in seconds and in ms from 88,113,550; then 20 draws on a frozen clock and 20 with no SetTime | **byte for byte** against the once-drawn film at every instant; exactly 24 draws reported as repeats and the counter at 12; frozen: 3 frames and 17 repeats (one frame in kMaxRepeats + 1 = 9); none: 20 frames, 0 repeats | none: the guard is on host time, not pixels |
+| `--glstate` (v0.1.1) | three hosts (default; dirty: textures on units 0-3, unit 2 active, a program, a VAO, an array buffer, additive blend, a picture-sized scissor, cull FRONT_AND_BACK, depth test; buffers: dirty plus a pack and unpack buffer), phaser on and off, three instants each, the first allocating every buffer | **exact**: every item as it was handed over, after every draw, no GL error; the dirty hosts' pictures identical to the default host's | the scissor is the raster given; state restoration is API, not raster |
+| `--construct` (v0.1.1) | the process's first constructor, timed; the log folder before and after InitGL | under 1 ms (a shell's fork and exec is several ms; the parameter table is µs); no folder until InitGL, then a log in it | none; must be the first `Databend` the process makes |
+| verify's repeats step (v0.1.1) | a 24-frame moving clip at 160×90 through `--pipe` once, and with `--repeat 3` in s and in ms, at the defaults and with Pitch On; the 40-frame `--out` card at 320×180 once and with `--repeat 3 --host-clock ms` | `cmp`: the same bytes | its own rasters |
 
 Deliberately NOT relied on: any GPU transcendental in a checked value (the
 phaser's `sqrt` is inside the float model); round-to-nearest at a half code;
@@ -251,9 +326,11 @@ sup-norm coupling comes out at 1e-2, useless; the model is stated instead.
 
 ### The negative controls
 
-`dbtest --negative` runs seven against the rendered checks; `--perturb BITS`
-runs any check verbosely against one. Each perturbs the *plugin* — its shaders,
-or the geometry it computes in `Databend.cpp` — never the harness's expectation.
+`dbtest --negative` runs eight against the rendered checks (seven before
+v0.1.1); `--perturb BITS` runs any check verbosely against one. Each perturbs
+the *plugin* — its shaders, or what it computes in `Databend.cpp` (the
+geometry, and from v0.1.1 which draws count as frames) — never the harness's
+expectation.
 
 | perturbation | what fails, measured at 320×180 |
 | --- | --- |
@@ -264,6 +341,7 @@ or the geometry it computes in `Databend.cpp` — never the harness's expectatio
 | the window cut to a quarter of its bound (the spec's) | `--allpass` reference: worst 0.012 (4 stages) and 0.033 (12), 290–580 tolerances; the energy check still passes, correctly — a wrong start state is still a rotation |
 | an integer format clips whatever Overflow says | `--wrap`: the two Wrap cases read 1 and 1 where 111/255 and 0.21875 were predicted |
 | the pitch shifter reads at 1/r | `--pitch`: period 8 where 32 was predicted, R(16) positive |
+| every draw a new frame, a repeated instant included (v0.1.1, `kPerturbCountDraws`, 128) | `--repeats`: drawn three times an instant the film differs from drawn once from instant 0, 0 repeats where 24 were wanted, the counter at 36 for 12 instants; the frozen clock makes 20 frames of 20 draws |
 
 ### The mutation
 
@@ -316,8 +394,19 @@ before and after.
 - **`--pipe` steps options, booleans and integers between cues** and ramps
   sliders; the fleet's harnesses ramp everything, and a Layout interpolated
   halfway is not a layout.
-- **`--fps` is accepted and does nothing**, so the fleet's video renderer can
-  pass it.
+- **`--fps` spaces the host clock** (from v0.1.1; before, it was accepted and
+  did nothing, so the fleet's video renderer could pass it). It sets how far
+  apart the instants' SetTime values are, default 60; the plugin only compares
+  one time with the last, so under 2000 fps it changes no picture.
+- **`--host-clock s|ms|frozen|none`** (v0.1.1): seconds from 0 (the default);
+  milliseconds from 88,113,550, Arena 7.29's clock on this Mac a minute after a
+  fresh launch, as Resolume sends it; always 0; or no SetTime at all. **`--repeat
+  N`** (1..16) draws every instant N times at one host time, in any mode.
+- **The host's time is read only as a difference from the last call** (v0.1.1),
+  so there is no unit vote and no switch from a wall clock to the host's: a
+  repeat moves the time by exactly 0 in any unit, and a real frame by far more
+  than `kRepeatSeconds`. Nothing animates on the host's clock; the LFOs stay on
+  the file's.
 - **`--fail-render-at N`** is a harness-only hook so `verify.sh` can prove
   `--pipe` exits 1 on a failed render.
 - **About and attributions were provisional hand copies** until registration;
@@ -355,7 +444,7 @@ Release build, at 320×180 and 1280×720.
   and 1 across the six cases; 0.6289 quantises exactly; worst 3.4e-8.
 - **Pitch.** Period 16 → 32 at Ratio ½ and → 8 at Ratio 2; autocorrelation
   ≥ 0.88 at the period, ≤ −0.94 at the half; 16 when bypassed.
-- **Negative controls.** All seven fail their check.
+- **Negative controls.** All seven fail their check (eight from v0.1.1, below).
 - **Mutation.** Caught (above), with the three checks that correctly passed it.
 - **Laws, names, window.** Every law at 21 points; the dyadic promises; 29
   names unique and ≤ 16; `SW Databend` / `DB01` / effect; K = 207 at the
@@ -383,19 +472,50 @@ Release build, at 320×180 and 1280×720.
   was under one). 4K is not real time with the phaser on. The 1080p "every
   effect on" figure being lower than the defaults' is the shared GPU.
 
+### Added for v0.1.1 (2026-11-29, same machine)
+
+`tools/verify.sh` green against a fresh universal build, the oxbow step and the
+"Arena presets" step included: it ends `all checks passed` with 44 ok lines.
+
+- **Repeats.** Twelve instants, every effect on, drawn three times an instant:
+  the film drawn once, byte for byte, in seconds and in ms from 88,113,550; 24
+  repeats, the counter at 12 (v0.1.0: 36, different from instant 0). A frozen
+  clock makes one frame in nine draws; no SetTime, every draw a frame. verify's
+  pipe of a moving clip three times an instant is the clip piped once, at the
+  defaults and with every effect on (v0.1.0: 24 of 24 frames differed), and so
+  is the 40-frame card.
+- **GL state.** Default, dirty and buffers hosts, phaser on and off: 0 items
+  left changed, no GL error, the pictures identical to the default host's, at
+  both rasters (v0.1.0: 39 items changed under the dirty host, and the scissor
+  cut the planar stream to its first plane).
+- **Construct.** The first constructor 11–29 µs over the runs (v0.1.0: 5.5 ms),
+  no log folder until InitGL.
+- **Negative controls.** All eight fail their check.
+- **Arena presets.** The compiled-in XML is what `presets/arena.json` says.
+- **In Arena 7.29 on macOS**, through its REST API: the plugin loaded, all six
+  presets are listed and each recalls exactly (`arena_presets.py check`), and
+  each was drawn there as a still on a test picture (`arena_presets.py shots`).
+  None was checked moving. `harvest` saw 26 controls, 4 of them choices.
+
 ### Assumed, or not done
 
-- ☠️ **Never loaded into Resolume on macOS.** Everything was compiled, rendered
-  and measured offline against the real plugin class in a headless CGL context,
-  plus an `oxbow` load.
-- On Windows, in Resolume Arena 7.27.1 (win-lab, Mesa llvmpipe, no GPU, 2026-09-24): this release's DLL loads from Extra Effects, registers as `SW Databend` / `DB01` / effect, all 31 host controls match the declaration, it renders and Arena's log stays clean: 9 of the fleet gate's 9 checks, with 21 of the 26 controls moving the picture (ten under a precondition) and five inconclusive on the gate's single frames (Rate, Depth, Flanger On, Phaser Rate and Line Padding: the LFOs' phase advances every frame, so the gate's noise floor covers them; the harness measures each against its closed form). Software rendering says nothing about a GPU or about speed.
+- ☠️ **In Resolume, only driven through REST, and through the Windows gate's
+  still.** On macOS, v0.1.1's presets were checked in Arena 7.29 (above); the
+  repeat guard, `HostGLState` and the quiet constructor are proven by the
+  harness against what Arena does, not watched in Arena. Everything else was
+  compiled, rendered and measured offline against the real plugin class in a
+  headless CGL context, plus an `oxbow` load.
+- On Windows, in Resolume Arena 7.27.1 (win-lab, Mesa llvmpipe, no GPU, 2026-09-24): v0.1.0's DLL loads from Extra Effects, registers as `SW Databend` / `DB01` / effect, all 31 host controls match the declaration, it renders and Arena's log stays clean: 9 of the fleet gate's 9 checks, with 21 of the 26 controls moving the picture (ten under a precondition) and five inconclusive on the gate's single frames (Rate, Depth, Flanger On, Phaser Rate and Line Padding: the LFOs' phase advances every frame, so the gate's noise floor covers them; the harness measures each against its closed form). Software rendering says nothing about a GPU or about speed.
+- v0.1.1 on Windows: WINDOWS_PENDING.
 - **Windows** is built by CI (release.yml; the first run compiled clean on MSVC
   because `kPi`, `<cmath>` and the `far`/`near` rename were in from the start).
 - **Footage has only been seen through `--pipe`** — twelve demo clips, one frame
   each, at two rasters, for the defaults. Nothing has been through a show.
 - **Not verified at 4K**, only benchmarked there.
 - **The float part of the `--allpass` tolerances is a model**, said above.
-- **No OpenFX port, no factory presets.** There is a user guide (`docs/USER-GUIDE.md`,
+- **No OpenFX port, no Preset control.** From v0.1.1 there are six Arena-native
+  presets in Resolume's own menu (see *Arena-native presets*), but the plugin has
+  no Preset parameter of its own. There is a user guide (`docs/USER-GUIDE.md`,
   built to the site by the website's `build_guides.py`). The browser demo's CPU
   half is a port that only a reader checks; its shaders are held to the C++ by
   `check_shaders.py`.
@@ -420,6 +540,52 @@ Release build, at 320×180 and 1280×720.
   and a fourth channel that the delays would land in.
 - **Should Interleaved be the default after all?** It is the signature look and
   it is pink on everything; the mechanism is honest either way.
+
+---
+
+## Arena-native presets (v0.1.1)
+
+Six presets in Resolume's own preset menu, written by the fleet kit
+(`~/Projects/infrastructure/stoatworks-backend/resolume-presets/`): Slant Echo
+(the echo alone, 3 lines + 300 samples, feedback 0.85, mix 0.25), Wrong Colour
+(Interleaved, the echo alone at 2 + 61, 0.75, 0.45), Scanline Comb (the flanger
+alone, Depth 1, Rate 0.6, mix 0.5), All-Pass Smear (the phaser alone, 12 stages,
+Depth 1, mix 1: the heaviest to render), Harsh Wrap (Wrap, the default echo at
+feedback 1 and mix 1, the flanger at its defaults) and Grain Stretch (the pitch
+shifter alone at Ratio 0, half). Every one sets the Stream group (8-bit
+unsigned, Rows, no padding, Planar but for Wrong Colour, Clip but for Harsh
+Wrap) and all four On switches. Ledger keyed `DB01`.
+
+- **There is no Preset control, so every preset is Arena-only and
+  `presets/arena.json` is written by hand.** Edit it, then run
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`,
+  which writes `presets/arena/**.xml`. `cmake/ArenaPresets.cmake`
+  (`arena_presets_embed(databend_core … DB01)`) compiles that in, so commit
+  both: the build needs nothing but CMake. verify.sh's "Arena presets" step runs
+  the kit's `build . --check` and fails if the XML is stale; it is skipped loudly
+  when the kit is missing (`ARENA_PRESETS_KIT` overrides the path).
+- **Echo, Flanger and Phaser are ON by default.** A control a preset does not
+  name is written at its default, so a preset that wants one group alone has to
+  switch the other three off by name; every preset here names all four On
+  switches. Choices are written by option NAME ("Planar", "8-bit unsigned",
+  "Wrap"), looked up in `presets/arena-schema.json`'s stored values, never by
+  position.
+- **`keep` (no preset touches them):** Mix and Arena's Opacity. The About block
+  is text and buttons: never carried.
+- **Against a running Arena:** `arena_presets.py harvest <worktree>` re-reads the
+  control list into `presets/arena-schema.json` (redo it when a control
+  changes); `check` and `shots` need Arena restarted on the new build, because
+  it reads the preset folder once, at startup.
+- **The install:** the constructor calls `installBundled` once per process, only
+  inside Arena or Avenue. It replaces only a preset it wrote and the user hasn't
+  edited, and never deletes one, so a renamed or dropped preset stays on users'
+  disks: keep the names stable. `STOATWORKS_ARENA_PRESETS=off` stops it.
+  `source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored by
+  the kit's `sync.sh`: fix the master, never here.
+- Names are file names: Arena drops commas and full stops from a listed name,
+  and the kit's `build` refuses one.
+- In Arena 7.29 on macOS all six were listed, recalled exactly and drawn as
+  stills, never watched moving.
 
 ---
 

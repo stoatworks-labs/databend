@@ -11,11 +11,13 @@
 > blue's in the next pixel's red; the flanger's ghost sits where the LFO says on
 > every line; the phaser keeps a noise line's energy to 4e-8 of it at 320×180 and
 > 1e-7 at 1280×720; and the formats wrap
-> and clip where they should. Seven negative controls prove each check can fail. It
-> has **never been loaded into Resolume on macOS**. There it's loaded by
+> and clip where they should. Eight negative controls prove each check can fail. In
+> Resolume on macOS it's only been driven through Arena's REST API: v0.1.1 loads in
+> Arena 7.29, and its six presets are listed, recalled exactly and drawn there as
+> stills on a test picture, never watched moving. On macOS it's also loaded by
 > [oxbow](https://github.com/stoatworks-labs/oxbow), which is a real FFGL host but
-> isn't Resolume. On Windows it has run in Resolume Arena 7.27.1, on software
-> rendering. See [Status](#status).
+> isn't Resolume. On Windows v0.1.0 has run in Resolume Arena 7.27.1, on software
+> rendering; v0.1.1 on Windows: WINDOWS_PENDING. See [Status](#status).
 
 Databending, live, for [Resolume](https://resolume.com) Arena and Avenue: an FFGL
 effect that treats the raster as a PCM stream and runs it through audio effects. It's
@@ -135,10 +137,70 @@ silence is black, a signed one's is mid-grey.
 | | Pitch Mix | |
 | **Output** | Mix | |
 
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu (the dropdown at the top of the effect's
+panel) has six presets for SW Databend. Databend has no Preset control, so all six
+are Arena-only. Echo, Flanger and Phaser are on by default; each preset switches on
+only the groups it uses and turns the rest off, and every control it doesn't
+mention goes back to its default, so a preset gives the same picture whatever the
+effect was doing before. All six are 8-bit unsigned, Rows, no padding.
+
+- **Slant Echo**: the echo alone, 3 lines + 300 samples, Feedback 0.85 (each echo
+  about three quarters of the last) and Echo Mix 0.25. A long train marching down
+  the picture on a steep slant. Planar, Clip.
+- **Wrong Colour**: Interleaved, the echo alone at 2 lines + 61 samples, Feedback
+  0.75, Echo Mix 0.45. Sixty-one is 1 mod 3, so every ghost comes back in the wrong
+  colour, and the hue turns. Clip.
+- **Scanline Comb**: the flanger alone, 4 samples swept by 64 at about 1.8 Hz, at
+  half mix, where the comb is deepest. Planar, Clip.
+- **All-Pass Smear**: the phaser alone, twelve stages swept the whole way (Phaser
+  Depth 1) at about 0.4 Hz, pure all-pass (Phaser Mix 1): a long rightward smear
+  that keeps its energy and parts the planes. Planar, Clip. The heaviest of the six
+  to render.
+- **Harsh Wrap**: Overflow on Wrap, the default echo (3 lines + 24 samples) at full
+  Feedback and full Echo Mix, with the flanger on at its defaults. The sum
+  overshoots and folds back to the other end of the range: the harsh databend look.
+  Planar.
+- **Grain Stretch**: the pitch shifter alone at half (Ratio 0), 512-sample grains,
+  Pitch Mix 1: the line stretched inside every grain. Planar, Clip.
+
+`presets/arena.json` has the exact names and values; the
+[user guide](docs/USER-GUIDE.md) says what each control does.
+
+There's nothing to install: the first time Arena or Avenue loads Databend, it
+writes them into `Documents/Resolume Arena/Presets/Video Effects/SW Databend/`
+(Avenue's own folders in Avenue) before Resolume reads that folder. Loaded anywhere
+but Resolume, it writes nothing. No preset touches Mix or Arena's Opacity. Databend
+only replaces a preset it wrote and you haven't changed: edit one and yours stays,
+delete one and it stays gone. Delete the `SW Databend` folder to get them all back,
+or set `STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
+
 ## Status
 
-**v0.1.0, 2026-09-24.** Built from the fleet's templates in one session. What
-`tools/verify.sh` establishes on this Mac (Apple M4 Max, macOS 26.4), on a
+**v0.1.1, and still early days.** v0.1.0 came out on 2026-09-24, built from the
+fleet's templates in one session. v0.1.1 adds the presets above, and:
+
+- The flanger and the phaser move at the same speed whatever monitors show the
+  layer, and the preview matches the output. Resolume draws each moment more than
+  once, for its preview, its output and its thumbnails, and each of those draws
+  used to step the LFOs, so they ran fast and no two views agreed.
+- It gives Resolume back every drawing setting it found. Under a host that left
+  blending or a scissor on, it used to draw the wrong picture: a scissor the size
+  of the picture cut the planar stream, which is three planes tall, to its first
+  plane.
+- Creating the effect no longer runs a shell: it took 5.5 ms and now takes
+  11–29 µs, and touches no disk (inside Resolume the first one also checks its
+  presets, above). The log folder is made when the effect starts drawing, and a
+  quote in your home folder's path no longer breaks it.
+
+**macOS, v0.1.1 in Resolume Arena 7.29**: Resolume has only driven it through its
+REST API. It loads, and every one of the six presets is listed under SW Databend
+and recalls exactly the values `presets/arena.json` asks for, read back through
+the API. Each was drawn there as a still on a test picture; none was watched
+moving, so the fixes above are proven by the harness, not in Resolume.
+
+What `tools/verify.sh` establishes on this Mac (Apple M4 Max, macOS 26.4), on a
 fresh universal build, at **320×180 and 1280×720**:
 
 | check | what it establishes |
@@ -150,7 +212,12 @@ fresh universal build, at **320×180 and 1280×720**:
 | `--allpass` | with 4 and 12 stages sweeping 0..0.9, a noise picture's energy is kept to 1e-5 of 226 and 4e-4 of 3596; every one of 172,800 / 2,764,800 samples matches the serial double cascade to 1.6e-7 / 7e-7 against a bound of 4e-5; the plugin's window (283, 660) is the stated one; at a quarter of that window the error is 580 tolerances |
 | `--wrap` | 1.4375 of full scale exports as 111/255 (8-bit Wrap), 1 (8-bit Clip), 0.21875 (16-bit Wrap), 32767/32768 (16-bit Clip), 1 (float); 0.6289 quantises exactly; worst 3e-8 |
 | `--pitch` | bars of period 16 come out with period 32 at Ratio 1/2 and 8 at Ratio 2 (autocorrelation ≥ 0.88 of R(0) at the period, ≤ −0.94 at the half period), 16 bypassed |
-| `--negative` | seven perturbed plugins — the stride ignoring padding, a flat echo gain, an interleaved stream laid out planar, a frozen LFO, the window cut to a quarter, an integer format that never wraps, a pitch shifter reading at 1/r — each **fails** its check |
+| `--repeats` | from v0.1.1: twelve instants of the moving card with every effect on, each drawn three times at one host time, give the bytes drawn once at every instant, in seconds and in Resolume's milliseconds; 24 of the 36 draws are repeats and the LFO counter ends at 12 (v0.1.0's ended at 36 and differed from instant 0); a clock that never moves still steps the LFOs once in nine draws, and with no clock at all every draw is a frame |
+| `--glstate` | from v0.1.1: three hosts (FFGL's defaults; every binding something else, with additive blending, a picture-sized scissor, culling and the depth test on; and that with a pixel pack and unpack buffer bound), phaser on and off: every item handed back, no GL error, the picture the default host's. v0.1.0 left the program, the vertex array, units 0–3, the active unit and the clear colour changed (39 items under the dirty host), and the scissor cut the planar stream to its first plane |
+| `--construct` | from v0.1.1: the first constructor takes 11–29 µs (bound 1 ms; v0.1.0's shell took 5.5 ms) and makes no log folder; InitGL makes it and writes the log |
+| repeats (`--pipe`) | from v0.1.1: a moving clip piped once and piped three times an instant, in seconds and in milliseconds, at the defaults and with every effect on, the same bytes; so is the 40-frame `--out` card. v0.1.0: 24 of 24 frames differed |
+| `--negative` | eight perturbed plugins — the stride ignoring padding, a flat echo gain, an interleaved stream laid out planar, a frozen LFO, the window cut to a quarter, an integer format that never wraps, a pitch shifter reading at 1/r, every draw counted as a new frame — each **fails** its check |
+| Arena presets | from v0.1.1: the preset XML compiled in is what `presets/arena.json` says (the preset kit's `build . --check`) |
 | mutation | one character of the shipped echo shader (`n - k * Delay` → `n + k * Delay`) failed 17 of 25 checks at both rasters, then reverted |
 | `--laws`, `--names`, `--window` | every control law at 21 points; the dyadic promises; 30 names unique and within 16 characters, the host reads `SW Databend` / `DB01` / effect; the phaser's window is 207 at the defaults and at most 682 over the whole control range (limit 1024) |
 | `tools/sweep.py` | all **25** controls measurably change the picture |
@@ -175,12 +242,15 @@ want, but the defaults are Planar and Clip.
 
 ### Not established
 
-It has **never been loaded into Resolume on macOS**. Everything above was
-compiled, rendered and measured offline against the real plugin class in a
-headless CGL context, plus an `oxbow` load.
+**In Resolume on macOS it's only been driven through Arena's REST API** (above):
+it loads, and its presets list, recall and draw as stills. Everything in the table
+was compiled, rendered and measured offline against the real plugin class in a
+headless CGL context, plus an `oxbow` load. Nobody has watched it moving in Arena's
+own window, so the comb and the sweep under Resolume's repeated draws are the
+harness's measurement, not something seen in Resolume.
 
 On Windows, in Resolume Arena 7.27.1 (win-lab, Mesa llvmpipe, no GPU,
-2026-09-24), this release's DLL loads from Extra Effects, registers as
+2026-09-24), v0.1.0's DLL loads from Extra Effects, registers as
 `SW Databend` / `DB01` / effect, all 31 host controls match the declaration, it
 renders and Arena's log stays clean. That's 9 of the fleet gate's 9 checks, with
 21 of the 26 controls it measures (the plugin's 25 and Arena's own Opacity)
@@ -189,13 +259,15 @@ inconclusive on the gate's single frames (Rate, Depth, Flanger On, Phaser Rate a
 Line Padding: the LFOs' phase advances every frame, so the gate's noise floor
 covers them; the harness measures each against its closed form). Software
 rendering says nothing about a GPU or about speed.
+v0.1.1 on Windows: WINDOWS_PENDING.
 
 Footage has been seen through the harness's `--pipe` (twelve demo clips at
 two rasters, and the release video). **No phaser feedback**: a swept-coefficient
 loop has no bound of the kind the window rests on, and the exact alternative
-is a serial pass over millions of samples (`AGENTS.md`). No OpenFX port and no
-presets. There's a [user guide](https://stoatworks-labs.com/software/databend/guide/),
-and the browser demo below.
+is a serial pass over millions of samples (`AGENTS.md`). No OpenFX port, and no
+Preset control: the six presets are only in Resolume's own menu. There's a
+[user guide](https://stoatworks-labs.com/software/databend/guide/), and the
+browser demo below.
 
 ## Browser demo
 
@@ -213,8 +285,10 @@ agree on every pixel exactly with the echo, the export and the layouts (Planar,
 Interleaved + Wrap, 16-bit signed + Columns + 5 samples of padding) and within
 1/255 with the pitch shifter on. That was measured once, on 2026-09-24,
 SwiftShader against Metal GL, with the flanger and phaser off because their LFO
-phase rides on a frame counter the two don't share. The page says on its face
-what it isn't. `demo/vendor/` is the shared kit from
+phase rides on a frame counter the two don't share. The page draws each instant
+once, so v0.1.1's repeat guard has nothing to do there and isn't ported, and the
+Arena presets are Resolume's menu, not a control, so they aren't on it. The page
+says on its face what it isn't. `demo/vendor/` is the shared kit from
 `stoatworks-backend/resolume-demo`; a push to main redeploys the Worker.
 
 ## Build
@@ -241,6 +315,8 @@ The offline harness renders the real plugin class headlessly:
 ./build/dbtest --list                                  # every control, kind and default
 ./build/dbtest --echo --feedback --interleave           # the echo, measured
 ./build/dbtest --flanger --allpass --wrap --pitch       # the rest, measured
+./build/dbtest --repeats --glstate                     # three draws an instant; the host's GL state
+./build/dbtest --construct                             # the first constructor: microseconds, no disk
 ./build/dbtest --negative                              # and the checks can fail
 ./build/dbtest --offline                               # what needs no GL (CI)
 ./build/dbtest --bench                                 # 720p, 1080p and 4K
@@ -257,6 +333,15 @@ ffmpeg -i in.mov -f rawvideo -pix_fmt rgba - \
   | ./build/dbtest --pipe --size 1920x1080 --script cues.txt \
   | ffmpeg -f rawvideo -pix_fmt rgba -s 1920x1080 -r 50 -i - out.mov
 ```
+
+`--repeat 3 --host-clock ms` draws every frame three times at one host time in
+Resolume's milliseconds, as Arena does; the output is the same bytes as without it.
+
+The presets in Resolume's menu are written by hand in `presets/arena.json`.
+`arena_presets.py build .`, from the fleet's preset kit
+(stoatworks-backend/resolume-presets), turns that into the XML under
+`presets/arena/`, which is committed and compiled into the plugin, and
+`tools/verify.sh` checks it is current.
 
 See [`CLAUDE.md`](CLAUDE.md) for the full command reference and
 [`AGENTS.md`](AGENTS.md) for the model and the traps.
