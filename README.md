@@ -17,7 +17,7 @@
 > stills on a test picture, never watched moving. On macOS it's also loaded by
 > [oxbow](https://github.com/stoatworks-labs/oxbow), which is a real FFGL host but
 > isn't Resolume. On Windows v0.1.0 has run in Resolume Arena 7.27.1, on software
-> rendering; v0.1.1 on Windows: WINDOWS_PENDING. See [Status](#status).
+> rendering; v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none. See [Status](#status).
 
 Databending, live, for [Resolume](https://resolume.com) Arena and Avenue: an FFGL
 effect that treats the raster as a PCM stream and runs it through audio effects. It's
@@ -259,7 +259,7 @@ inconclusive on the gate's single frames (Rate, Depth, Flanger On, Phaser Rate a
 Line Padding: the LFOs' phase advances every frame, so the gate's noise floor
 covers them; the harness measures each against its closed form). Software
 rendering says nothing about a GPU or about speed.
-v0.1.1 on Windows: WINDOWS_PENDING.
+v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none.
 
 Footage has been seen through the harness's `--pipe` (twelve demo clips at
 two rasters, and the release video). **No phaser feedback**: a swept-coefficient

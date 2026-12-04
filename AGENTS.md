@@ -24,7 +24,7 @@ and slope for a GPU recurrence held to a serial double reference; tinsel for
 Public at github.com/stoatworks-labs/databend, released at **v0.1.0** on
 2026-09-24. **v0.1.1** adds Arena-native presets (six, below) and the fixes under
 "Resolume's habits, found for v0.1.1" in the traps. On macOS Resolume has only
-driven it through its REST API (the presets); v0.1.1 on Windows: WINDOWS_PENDING.
+driven it through its REST API (the presets); v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none.
 
 ---
 
@@ -506,7 +506,7 @@ Release build, at 320×180 and 1280×720.
   compiled, rendered and measured offline against the real plugin class in a
   headless CGL context, plus an `oxbow` load.
 - On Windows, in Resolume Arena 7.27.1 (win-lab, Mesa llvmpipe, no GPU, 2026-09-24): v0.1.0's DLL loads from Extra Effects, registers as `SW Databend` / `DB01` / effect, all 31 host controls match the declaration, it renders and Arena's log stays clean: 9 of the fleet gate's 9 checks, with 21 of the 26 controls moving the picture (ten under a precondition) and five inconclusive on the gate's single frames (Rate, Depth, Flanger On, Phaser Rate and Line Padding: the LFOs' phase advances every frame, so the gate's noise floor covers them; the harness measures each against its closed form). Software rendering says nothing about a GPU or about speed.
-- v0.1.1 on Windows: WINDOWS_PENDING.
+- v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none.
 - **Windows** is built by CI (release.yml; the first run compiled clean on MSVC
   because `kPi`, `<cmath>` and the `far`/`near` rename were in from the start).
 - **Footage has only been seen through `--pipe`** — twelve demo clips, one frame

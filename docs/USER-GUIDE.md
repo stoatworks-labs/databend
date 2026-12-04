@@ -51,7 +51,7 @@ came back in the wrong slot.*
 > precondition) and five inconclusive on the gate's single frames (Rate, Depth, Flanger On,
 > Phaser Rate and Line Padding: the LFOs' phase advances every frame, so the gate's noise floor
 > covers them; the harness measures each against its closed form). Software rendering says
-> nothing about a GPU or about speed. v0.1.1 on Windows: WINDOWS_PENDING. Try it on a spare
+> nothing about a GPU or about speed. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none. Try it on a spare
 > layer before you put it in a show.
 >
 > This codebase was created with AI assistance, directed and reviewed by a human author.
@@ -435,7 +435,7 @@ Phaser On, Pitch On) or its group's mix is 0.
 - **In Resolume, only driven through Arena's REST API.** On macOS, v0.1.1 loads in Arena 7.29
   and its six presets are listed, recalled exactly and drawn as stills on a test picture; nobody
   has watched it moving in Arena's window. The v0.1.1 fixes are proven by the harness, not in
-  Resolume. v0.1.1 on Windows: WINDOWS_PENDING.
+  Resolume. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none.
 - No OpenFX port, no Preset control (the six presets are only in Resolume's own menu) and no
   audio input. There's a browser demo at
   https://databend-demo.stoatworks-labs.com/, which runs the same shaders in WebGL with the
