@@ -45,15 +45,15 @@ over Resolume's bundled demo clips rather than captured from Resolume.*
 
 ## Download
 
-**[v0.1.0](https://github.com/stoatworks-labs/databend/releases/tag/v0.1.0)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.1](https://github.com/stoatworks-labs/databend/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`databend-0.1.0-macos-universal.dmg`](https://github.com/stoatworks-labs/databend/releases/download/v0.1.0/databend-0.1.0-macos-universal.dmg) | 210 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`databend-macos-universal.zip`](https://github.com/stoatworks-labs/databend/releases/latest/download/databend-macos-universal.zip) | 171 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`databend-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/databend/releases/download/v0.1.1/databend-0.1.1-macos-universal.dmg) | 257 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`databend-macos-universal.zip`](https://github.com/stoatworks-labs/databend/releases/latest/download/databend-macos-universal.zip) | 211 KB |
 
 </details>
 
@@ -62,8 +62,8 @@ over Resolume's bundled demo clips rather than captured from Resolume.*
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`databend-0.1.0-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/databend/releases/download/v0.1.0/databend-0.1.0-windows-x86_64-setup.exe) | 220 KB |
-| x64 · .zip archive | [`databend-windows-x86_64.zip`](https://github.com/stoatworks-labs/databend/releases/latest/download/databend-windows-x86_64.zip) | 111 KB |
+| x64 · .exe installer | [`databend-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/databend/releases/download/v0.1.1/databend-0.1.1-windows-x86_64-setup.exe) | 265 KB |
+| x64 · .zip archive | [`databend-windows-x86_64.zip`](https://github.com/stoatworks-labs/databend/releases/latest/download/databend-windows-x86_64.zip) | 138 KB |
 
 </details>
 
